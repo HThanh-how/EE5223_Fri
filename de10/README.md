@@ -69,12 +69,42 @@ LED meaning:
 | `0x2002_0000` | 64 B | `cpu.timer_sw_agent`: `mtime` (counts 1 per clk) and `mtimecmp` |
 | `0x2002_0040` | 8 B | `jtag_uart` (write FIFO 1024 B) |
 | `0x2002_0050` | 16 B | `led_pio` (8-bit output) |
+| `0x2002_0060` | 16 B | `lcd_pio` (6-bit output, LCD 2004: bit5=RS, bit4=EN, bit3..0=D7..D4) |
 
 On Nios V/g, `0x2000_0000..0x2003_FFFF` is set as peripheral region A, which is uncached. The NPU is therefore never accessed through the D-cache.
 
 The instruction manager can reach only `ram` and `dm_agent`.
 
 The NPU is configured as N=8, DEPTH=64.
+
+## LCD 2004 (added 2026-12-07; verified on the DE10-Nano with the PicoRV32 system)
+
+An HD44780 LCD 2004 on header JP7 (GPIO_1), 4-bit mode, `RW` tied to GND, driven by `lcd_pio`. Pin map (added to both `.qsf` files, 3.3-V LVTTL; taken from the group's wiring table, not re-checked against the Terasic golden top):
+
+| `lcd_pio` bit | LCD pin | JP7 | GPIO_1 | FPGA pin |
+|---|---|---|---|---|
+| 5 | RS | 28 | D25 | AF21 |
+| 4 | EN | 26 | D23 | AE22 |
+| 3 | D7 | 14 | D11 | AH26 |
+| 2 | D6 | 16 | D13 | AF25 |
+| 1 | D5 | 18 | D15 | AF23 |
+| 0 | D4 | 20 | D17 | AH22 |
+
+The terminal output is unchanged. `putc_()` additionally mirrors every character to the LCD (`fw/lcd.h`, called from `platform.h`). The screen shows `NPU <PROGRAM>` plus status (RUN, then PASS / FAIL / TRAP) on row 0 and the last three printed lines on rows 1-3, compacted to 20 columns (a trailing PASS/FAIL stays visible). Build without the LCD code: `make LCD=0`.
+
+**Board results (2026-12-07, DE10-Nano, PicoRV32 + NPU N=8, Quartus 25.1std Lite, no negative slack, min hold +0.015 ns).** The JTAG UART output is identical to the simulation expectations and the LCD shows the same result:
+
+| Program | Result on the board | Measured on the board |
+|---|---|---|
+| selftest | 24/24 trials PASS, `RESULT: ALL PASS` | - |
+| cnn (LeNet-5) | 8/8 correct, 0 mismatches vs golden | avg 19.46M cycles CPU vs 2.89M NPU = **6.74x** (sim 6.9x); `npu_busy`=18936 |
+| lstm | 16/16 correct, 0 mismatches vs golden | 5.20M CPU, 1.65M NPU batch 1, 0.32M batch 16 = **3.15x / 16.0x** (sim 3.3x / 16.4x); `npu_busy/img`=26742 / 2935 |
+
+LCD lines for the known result lines are shortened in `fw/lcd.h`: `img 3 1>1 OK x6.9`, `avg speedup x6.74`, `cpu b1 cyc=5199186`, `npu b16 cyc=324896`, `spd x3.15 x16.00`.
+
+SOFs for these runs are not in git (`de10/out/` is ignored): they are rebuilt with `scripts/build_pico.sh`, or from an existing build with `quartus_cdb --update_mif` + `quartus_asm` after copying the new `.hex` to `onchip_init_pico.hex`.
+
+**Changing the SOFs.** The existing SOFs in `out/` have no `lcd_pio`. Rebuild: `FW=selftest scripts/build.sh` (Nios V) or `scripts/build_pico.sh` (PicoRV32) so Platform Designer regenerates the system with the new PIO.
 
 ## Firmware
 
@@ -202,7 +232,7 @@ Two more checks of the same kind passed:
 
 ### Not verified
 
-1. **Nothing has been run on the physical board.**
+1. **Only the PicoRV32 variant has been run on the physical board** (selftest, cnn, lstm on 2026-12-07, see "LCD 2004" above). The Nios V variants have not.
 2. **Nios V licence.** All Nios V variants print `Failed to acquire license ... IP-NIOSV{G,M,C}: Client token expired (401)`, and the map report lists the core as "OpenCore". The SOFs are normal (not `_time_limited`), but whether the core runs on hardware without a licence is unknown.
    - To fix: refresh the Quartus licence login, or install the free Nios V licence from the Intel Self-Service Licensing Center, then rebuild.
    - Because of this risk, the runbook puts **PicoRV32 first**.

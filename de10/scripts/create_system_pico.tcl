@@ -3,7 +3,7 @@
 # Licence-free fallback system (system_pico.qsys): PicoRV32 + 256 KiB on-chip RAM + JTAG UART
 # + LED PIO + NPU, with the SAME memory map as the Nios V system (see create_system.tcl):
 #   0x0000_0000 ram 256 KiB   0x2000_0000 npu   0x2002_0000 cycle counter (inside cpu wrapper)
-#   0x2002_0040 jtag_uart     0x2002_0050 led_pio
+#   0x2002_0040 jtag_uart     0x2002_0050 led_pio     0x2002_0060 lcd_pio (6-bit, LCD 2004)
 # Run from de10/: qsys-script --search-path="ip,$" --script=scripts/create_system_pico.tcl
 package require -exact qsys 24.1
 
@@ -62,13 +62,19 @@ set_instance_parameter_value led_pio width 8
 set_instance_parameter_value led_pio direction Output
 set_instance_parameter_value led_pio resetValue 0.0
 
+# LCD 2004 (HD44780, 4-bit): bit5=RS, bit4=EN, bit3..0=D7..D4, RW nối GND (xem fw/lcd.h).
+add_instance lcd_pio altera_avalon_pio
+set_instance_parameter_value lcd_pio width 6
+set_instance_parameter_value lcd_pio direction Output
+set_instance_parameter_value lcd_pio resetValue 0.0
+
 add_instance npu npu_avmm
 set_instance_parameter_value npu N $NPU_N
 set_instance_parameter_value npu DEPTH $NPU_D
 
 # Tất cả IP cùng clock/reset; bảng tên cổng dùng clock của CPU wrapper và NPU.
 # Nhả reset đồng bộ do clock_source cấu hình DEASSERT phía trên.
-foreach {inst clk rst} {cpu clock reset ram clk1 reset1 jtag_uart clk reset led_pio clk reset npu clock reset} {
+foreach {inst clk rst} {cpu clock reset ram clk1 reset1 jtag_uart clk reset led_pio clk reset lcd_pio clk reset npu clock reset} {
     add_connection clk_0.clk $inst.$clk
     add_connection clk_0.clk_reset $inst.$rst
 }
@@ -83,10 +89,12 @@ amap cpu.m0 ram.s1                       0x00000000
 amap cpu.m0 npu.avs                      0x20000000
 amap cpu.m0 jtag_uart.avalon_jtag_slave  0x20020040
 amap cpu.m0 led_pio.s1                   0x20020050
+amap cpu.m0 lcd_pio.s1                   0x20020060
 
 set_interface_property clk   EXPORT_OF clk_0.clk_in
 set_interface_property reset EXPORT_OF clk_0.clk_in_reset
 set_interface_property led   EXPORT_OF led_pio.external_connection
+set_interface_property lcd   EXPORT_OF lcd_pio.external_connection
 # Export cpu_trap ra top-level để báo CPU fault; không là cổng interrupt NPU.
 set_interface_property trap  EXPORT_OF cpu.trap
 

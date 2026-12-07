@@ -50,7 +50,7 @@ Limits: host-side im2col/pooling dominates the CNN time (about 1.2M of 1.9M cycl
 ## More material
 | Path | Content |
 |---|---|
-| `de10/` | DE10-Nano (Cyclone V) Quartus Lite + Platform Designer project: Nios V/g, /m, /c and PicoRV32 variants, firmware, `BOARD_RUNBOOK.md` (5-minute board procedure, Vietnamese). Bitstreams are release assets. Built and timing-closed, **not yet run on the board**. |
+| `de10/` | DE10-Nano (Cyclone V) Quartus Lite + Platform Designer project: Nios V/g, /m, /c and PicoRV32 variants, firmware, `BOARD_RUNBOOK.md` (5-minute board procedure, Vietnamese). Bitstreams are release assets. Built and timing-closed. The PicoRV32 variant (selftest, cnn, lstm) has been run on the board; the Nios V variants have not. |
 | `quartus_fit/`, `synth/` | Quartus standalone fits of the NPU (original vs FPGA-friendly RTL) and Yosys/nextpnr (ECP5) results. |
 | `viz/` | Browser visualizer (2D + 3D) running the real `sa_top` RTL as WebAssembly (based on the MIT tiny-tpu pipeline, see `viz/THIRD_PARTY.md`). |
 | `media/` | Screenshots (simulation waveforms, model analysis, tables), DigitalJS circuit-level simulation page, 3D view captures. |
@@ -60,4 +60,4 @@ Limits: host-side im2col/pooling dominates the CNN time (about 1.2M of 1.9M cycl
 | `report.tex`, `tex/` | LaTeX report (build: `make -f Makefile.report`, CI builds the PDF). |
 | `Dockerfile` | Reproducible toolchain image; `scripts/preflight.sh` runs the full regression. |
 
-Verification status: array unit tests, SoC self-tests, LeNet-5 and LSTM are bit-exact against an integer golden model in Verilator + PicoRV32 simulation; the DE10 bitstreams meet timing in Quartus; nothing has been run on a physical board yet.
+Verification status: array unit tests, SoC self-tests, LeNet-5 and LSTM are bit-exact against an integer golden model in Verilator + PicoRV32 simulation; the DE10 bitstreams meet timing in Quartus; only the PicoRV32 system has been run on a physical board (selftest, LeNet-5 8/8 with 6.74x NPU speedup, LSTM 16/16 with 3.15x / 16.0x; all matching the golden model).

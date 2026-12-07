@@ -11,10 +11,15 @@
 //   LED[4]  : test FAIL                  (PIO bit 4)
 //   LED[5]  : unexpected CPU trap        (PIO bit 5, or PicoRV32 trap output)
 //   LED[7:6]: unused (PIO bits 7:6)
+//
+// LCD 2004 (HD44780, 4-bit, RW tied to GND) on header JP7 / GPIO_1, driven by the 6-bit lcd_pio:
+//   LCD[5]=RS  JP7-28 GPIO_1_D25 AF21     LCD[3]=D7 JP7-14 GPIO_1_D11 AH26   LCD[1]=D5 JP7-18 GPIO_1_D15 AF23
+//   LCD[4]=EN  JP7-26 GPIO_1_D23 AE22     LCD[2]=D6 JP7-16 GPIO_1_D13 AF25   LCD[0]=D4 JP7-20 GPIO_1_D17 AH22
 module de10_nano_top (
     input  logic       FPGA_CLK1_50,
     input  logic [1:0] KEY,
-    output logic [7:0] LED
+    output logic [7:0] LED,
+    output logic [5:0] LCD
 );
     logic clk;
     assign clk = FPGA_CLK1_50;
@@ -37,6 +42,7 @@ module de10_nano_top (
     end
 
     logic [7:0] pio;
+    logic [5:0] lcd_pio;
     logic       cpu_trap;
 `ifdef USE_PICORV32
     // licence-free fallback: PicoRV32 system (de10_nano_npu_pico project, VERILOG_MACRO USE_PICORV32)
@@ -44,13 +50,15 @@ module de10_nano_top (
         .clk_clk       (clk),
         .reset_reset_n (rst_n),
         .led_export    (pio),
+        .lcd_export    (lcd_pio),
         .trap_export   (cpu_trap)
     );
 `else
     system u_sys (
         .clk_clk       (clk),
         .reset_reset_n (rst_n),
-        .led_export    (pio)
+        .led_export    (pio),
+        .lcd_export    (lcd_pio)
     );
     assign cpu_trap = 1'b0;
 `endif
@@ -59,5 +67,6 @@ module de10_nano_top (
     always_ff @(posedge clk) hb <= hb + 1'b1;
 
     // LED5 also lights if PicoRV32 halts on a trap (illegal instruction / misaligned access)
+    assign LCD = lcd_pio;
     assign LED = {pio[7:6], pio[5] | cpu_trap, pio[4:1], hb[25]};
 endmodule

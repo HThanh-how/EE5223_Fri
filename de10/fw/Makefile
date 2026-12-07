@@ -10,6 +10,7 @@ OBJDUMP = $(CROSS)objdump
 SIZE    = $(CROSS)size
 ELF2HEX ?= elf2hex
 N      ?= 8
+LCD    ?= 1          # 1 = mirror the terminal output on the LCD 2004 (lcd.h); make LCD=0 to disable
 SRC    ?= ../../fw
 FW     ?= selftest
 PROGS   = selftest cnn lstm
@@ -18,12 +19,13 @@ B       = build
 # Nios V/g = rv32im ; Nios V/m and /c = rv32i only (no M extension) -> make rv32i
 ARCH   ?= -march=rv32im_zicsr -mabi=ilp32
 CFLAGS  = $(ARCH) -O2 -ffreestanding -nostdlib -fno-builtin -DNN=$(N) \
+          -DLCD_ENABLE=$(LCD) -DPROG_NAME='"$*"' \
           -include platform.h -I. -I$(SRC)
 LDFLAGS = -T link.ld -Wl,--gc-sections -Wl,-Map=$(B)/$*.map
 
 all: $(addprefix $(B)/,$(addsuffix .hex,$(PROGS)))
 
-$(B)/%.elf: $(SRC)/%.c crt0.S platform.c platform.h link.ld $(wildcard $(SRC)/*.h)
+$(B)/%.elf: $(SRC)/%.c crt0.S platform.c platform.h lcd.h link.ld $(wildcard $(SRC)/*.h)
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ crt0.S platform.c $(SRC)/$*.c -lgcc
 	$(SIZE) $@
@@ -40,7 +42,7 @@ init: $(B)/$(FW).hex
 # PicoRV32 fallback system: same sources, only crt0's csrw mtvec removed (-DPICORV_SIM)
 BP = build_pico
 pico: $(addprefix $(BP)/,$(addsuffix .hex,$(PROGS)))
-$(BP)/%.elf: $(SRC)/%.c crt0.S platform.c platform.h link.ld $(wildcard $(SRC)/*.h)
+$(BP)/%.elf: $(SRC)/%.c crt0.S platform.c platform.h lcd.h link.ld $(wildcard $(SRC)/*.h)
 	@mkdir -p $(BP)
 	$(CC) $(CFLAGS) -DPICORV_SIM -T link.ld -Wl,--gc-sections -Wl,-Map=$(BP)/$*.map -o $@ crt0.S platform.c $(SRC)/$*.c -lgcc
 	$(SIZE) $@

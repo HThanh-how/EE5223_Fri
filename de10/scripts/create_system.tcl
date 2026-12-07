@@ -11,6 +11,7 @@
 #   0x2002_0000  cpu.timer_sw_agent mtime/mtimecmp/msip (mtime counts clk cycles)
 #   0x2002_0040  jtag_uart 8 B
 #   0x2002_0050  led_pio   16 B (8-bit output)
+#   0x2002_0060  lcd_pio   16 B (6-bit output: RS,EN,D7..D4 of the LCD 2004, see fw/lcd.h)
 # Nios V/g peripheral (uncached) region A = 0x2000_0000 .. 0x2003_FFFF
 package require -exact qsys 24.1
 
@@ -95,6 +96,13 @@ set_instance_parameter_value led_pio width 8
 set_instance_parameter_value led_pio direction Output
 set_instance_parameter_value led_pio resetValue 0.0
 
+# ---------------- LCD PIO ----------------
+# PIO 6 bit output cho LCD 2004 (HD44780, 4-bit): bit5=RS, bit4=EN, bit3..0=D7..D4, RW nối GND.
+add_instance lcd_pio altera_avalon_pio
+set_instance_parameter_value lcd_pio width 6
+set_instance_parameter_value lcd_pio direction Output
+set_instance_parameter_value lcd_pio resetValue 0.0
+
 # ---------------- NPU ----------------
 add_instance npu npu_avmm
 set_instance_parameter_value npu N $NPU_N
@@ -103,7 +111,7 @@ set_instance_parameter_value npu DEPTH $NPU_D
 # ---------------- clocks & resets ----------------
 # Tên port clock/reset khác nhau theo IP nên danh sách ghi rõ từng bộ ba.
 # Reset cùng nguồn và nhả đồng bộ, tránh một IP bắt đầu trước phần còn lại.
-foreach {inst clk rst} {cpu clk reset ram clk1 reset1 jtag_uart clk reset led_pio clk reset npu clock reset} {
+foreach {inst clk rst} {cpu clk reset ram clk1 reset1 jtag_uart clk reset led_pio clk reset lcd_pio clk reset npu clock reset} {
     add_connection clk_0.clk $inst.$clk
     add_connection clk_0.clk_reset $inst.$rst
 }
@@ -126,6 +134,7 @@ if {$HAS_DM} {
 }
 amap cpu.data_manager        jtag_uart.avalon_jtag_slave  0x20020040
 amap cpu.data_manager        led_pio.s1                   0x20020050
+amap cpu.data_manager        lcd_pio.s1                   0x20020060
 
 # JTAG UART nối IRQ số 0 cho CPU có interface tương ứng.
 # NPU không có IRQ trong component này; driver vẫn dùng polling STATUS.
@@ -138,6 +147,7 @@ if {$HAS_DM} {
 set_interface_property clk         EXPORT_OF clk_0.clk_in
 set_interface_property reset       EXPORT_OF clk_0.clk_in_reset
 set_interface_property led         EXPORT_OF led_pio.external_connection
+set_interface_property lcd         EXPORT_OF lcd_pio.external_connection
 
 # Chỉ lưu mô tả hệ; qsys-generate mới sinh HDL/interconnect, Quartus mới tạo .sof.
 # Dòng create_system in cấu hình đã chọn để kiểm log build có đúng N/DEPTH/FW.

@@ -19,6 +19,19 @@
 #define MTIME_BASE   0x20020000u   // +0 mtime lo, +4 mtime hi, +8 mtimecmp lo, +C mtimecmp hi
 #define JUART_BASE   0x20020040u   // +0 data, +4 control (WSPACE = bits 31:16)
 #define LED_BASE     0x20020050u   // altera_avalon_pio data register
+#define LCD_BASE     0x20020060u   // altera_avalon_pio, 6-bit output -> LCD 2004 (RS,EN,D7..D4), see lcd.h
+
+// LCD mirror: every character sent to the JTAG UART is also shown on the LCD 2004.
+// Build with LCD=0 (make LCD=0) to get the old behaviour without any LCD code.
+#ifndef LCD_ENABLE
+#define LCD_ENABLE 1
+#endif
+#if LCD_ENABLE
+void lcd_putc(char c);
+#define LCD_MIRROR(c) lcd_putc(c)
+#else
+#define LCD_MIRROR(c) ((void)0)
+#endif
 
 #define MMIO32(a) (*(volatile uint32_t *)(a))
 
@@ -32,6 +45,7 @@
 static inline void putc_(char c) {
     static uint32_t juart_dead;              // set once the host stopped draining the FIFO
     uint32_t spins = 0;
+    LCD_MIRROR(c);                           // LCD gets the same text as the terminal
     while ((MMIO32(JUART_BASE + 4) >> 16) == 0) {
         if (juart_dead || ++spins > 5000000u) { juart_dead = 1; return; }
     }

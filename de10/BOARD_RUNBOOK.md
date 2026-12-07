@@ -50,6 +50,17 @@ niosv-download -g -c "DE-SoC [USB-1]" -d 2 C:\npu\cnn_niosvg.elf
 ```
 Với /m thì dùng `cnn_niosvm.elf`.
 
+## 3a. LCD 2004 (chỉ với SOF build lại sau 2026-12-07)
+
+LCD hiện cùng nội dung với terminal: dòng 1 là `NPU <chương trình>` kèm RUN/PASS/FAIL/TRAP, ba dòng dưới là ba dòng output gần nhất. Nối dây: xem bảng trong `README.md` (mục "LCD 2004"). Cần chỉnh biến trở độ tương phản nếu màn chỉ sáng nền.
+
+Đã kiểm tra trên board ngày 2026-12-07 (PicoRV32). Màn hình cuối chương trình:
+- selftest: `NPU SELFTEST    PASS` / `trial 23 M=27 a PASS` / `RESULT: ALL PASS` / `exit code 0`
+- cnn: `img 7 9>9 OK x6.7`, `avg speedup x6.74`, `correct=8/8`
+- lstm: `cpu b1 cyc=5199186`, `npu b16 cyc=324896`, `spd x3.15 x16.00`
+
+Kết quả thật trên board: LeNet 8/8, tăng tốc 6,74 lần; LSTM 16/16, 3,15 lần (batch 1) và 16,0 lần (batch 16); `npu_busy` đúng 18936 / 26742 / 2935.
+
 ## 3. LED
 
 | LED | Ý nghĩa |

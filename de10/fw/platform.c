@@ -2,14 +2,23 @@
 #include <stdint.h>
 #include <stddef.h>
 // platform.h is force-included by the Makefile
+#if LCD_ENABLE
+#include "lcd.h"
+#endif
 
 void platform_init(void) {
     MMIO32(LED_BASE) = LED_RUN;
+#if LCD_ENABLE
+    lcd_start();
+#endif
 }
 
 void __attribute__((noreturn)) platform_exit(int code) {
     puts_("[niosv] exit code "); putd(code); puts_("\n");
     MMIO32(LED_BASE) = LED_DONE | (code == 0 ? LED_PASS : LED_FAIL);
+#if LCD_ENABLE
+    lcd_title(code == 0 ? "PASS" : "FAIL");
+#endif
     for (;;) ;
 }
 
