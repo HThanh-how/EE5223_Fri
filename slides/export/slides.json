@@ -140,7 +140,7 @@
   "n": 16,
   "title": "Kết luận: NPU INT8 chính xác, nhanh hơn CPU, vừa DE10-Nano",
   "lines": [
-   "Hạn chế nêu rõ: chưa chạy board, chưa đo công suất, chưa so với ARM/x86"
+   "Đã chạy board (PicoRV32); hạn chế: Nios V chưa chạy board, chưa đo công suất, chưa so với ARM/x86"
   ],
   "notes": "Đề tài đã kết nối các bước từ mô hình và lượng tử hóa đến RTL, firmware, mô phỏng và báo cáo triển khai FPGA. Các kết quả cho thấy khả năng dùng chung GEMM INT8 cho CNN và LSTM, cùng sự khác biệt chu kỳ giữa CPU và NPU trong các log đã nêu. Hướng tiếp theo là cải thiện tổ chức dữ liệu, mở rộng kiểm thử và thực hiện thêm các phép đo trên phần cứng thực.",
   "svg": "16.svg"

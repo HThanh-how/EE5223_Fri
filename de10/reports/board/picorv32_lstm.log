@@ -1,0 +1,12 @@
+juart-terminal: connected to hardware target using JTAG UART on cable
+juart-terminal: "DE-SoC [USB-1]", device 2, instance 0
+juart-terminal: (Use the IDE stop button or Ctrl-C to terminate)
+
+LSTM INT8, N=8 images=16
+cpu_only batch=1   cycles/img=5199186
+npu batch=1        cycles/img=1647809 npu_busy/img=26742 calls/img=1348 correct=16/16
+npu batch=16       cycles/img=324896 npu_busy/img=2935 calls total=1348 correct=16/16
+speedup_x100 vs cpu: batch1=315 batchN=1600
+mismatches vs golden: 0
+RESULT: ALL PASS
+[niosv] exit code 0

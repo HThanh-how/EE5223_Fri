@@ -15,7 +15,7 @@ Nguồn trong repo & Đại lượng dùng\\
 \code{results/lstm\_N8.log} & CPU \num{3559094}, NPU batch 1 \num{1068230}, batch 16 \num{217262} chu kỳ/ảnh.\\
 \code{results/gemm\_demo\_N8.log} & $M=64$, $N=8$: host \num{28209}, busy 80 chu kỳ; GEMM $Q=MN^2=4096$ MAC.\\
 \code{model/README.txt} & Kích thước các lớp: $Q_{\rm CNN}=576\cdot25\cdot6+64\cdot150\cdot16+256\cdot120+120\cdot84+84\cdot10=\num{281640}$; $Q_{\rm LSTM}=28\cdot44\cdot64+16\cdot10=\num{79008}$ MAC/ảnh.\\
-\code{README.md} & Độ chính xác INT8, DEPTH$=64$, quy mô mảng, trạng thái chưa chạy board.\\
+\code{README.md} & Độ chính xác INT8, DEPTH$=64$, quy mô mảng, trạng thái chạy board (chỉ PicoRV32 đã chạy).\\
 \code{de10/reports/niosv\_g/} & \code{de10\_nano\_npu.fit.rpt}: ALM, thanh ghi, bit bộ nhớ, DSP; \code{fmax.txt}: CLOCK\_50 72,56\,MHz Slow 100C.\\
 \bottomrule
 \end{tabularx}

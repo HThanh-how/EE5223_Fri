@@ -4,7 +4,7 @@
 \section{Nền tảng}
 Board Terasic DE10-Nano \cite{de10nano} dùng FPGA SoC Intel Cyclone~V SE \code{5CSEBA6U23I7} (gói UFBGA 672 chân, cấp tốc độ 7, dải nhiệt công nghiệp), có cụm ARM Cortex-A9 cứng (HPS) nhưng đề tài \emph{không} dùng HPS: toàn bộ hệ thống nằm trong phần logic FPGA với CPU mềm Nios~V \cite{niosv} (lõi RISC-V RV32 của Intel), đồng hồ 50\,MHz từ chân \code{FPGA\_CLK1\_50}. Theo báo cáo fitter của Quartus, thiết bị có \num{41910} ALM, 112 khối DSP và 553 khối M10K (\num{5662720} bit). Công cụ là Quartus Prime Lite \cite{quartuslite} 25.1std cùng Platform Designer, và bộ công cụ Nios~V (\code{riscv32-unknown-elf-gcc} 13.2, \code{elf2hex}, \code{niosv-download}).
 
-\paragraph{Trạng thái (quan trọng).} Đến thời điểm viết báo cáo, hệ thống trên DE10-Nano \textbf{đã được xây dựng, đã đạt ràng buộc thời gian} ở 50\,MHz trong mọi góc PVT cho cả năm biến thể (Mục~\ref{sec:system-fit}), và firmware cuối cùng \textbf{đã được mô phỏng ở mức firmware} trên đúng bản đồ bộ nhớ của board (Mục~\ref{sec:de10-fwsim}). Tuy nhiên hệ thống \textbf{chưa được chạy trên board vật lý}: mọi số đo trên board ở Mục~\ref{sec:board} vẫn còn để trống.
+\paragraph{Trạng thái (quan trọng).} Đến thời điểm viết báo cáo, hệ thống trên DE10-Nano \textbf{đã được xây dựng, đã đạt ràng buộc thời gian} ở 50\,MHz trong mọi góc PVT cho cả năm biến thể (Mục~\ref{sec:system-fit}), và firmware cuối cùng \textbf{đã được mô phỏng ở mức firmware} trên đúng bản đồ bộ nhớ của board (Mục~\ref{sec:de10-fwsim}). Hệ thống PicoRV32 cùng \NPU{} \textbf{đã được chạy trên board vật lý} ngày 07/12/2026: selftest, cnn và lstm đều PASS và có số đo thật (Mục~\ref{sec:board}). Các biến thể Nios~V \textbf{chưa được chạy trên board}, nên các ô tương ứng ở Bảng~\ref{tab:board} vẫn để trống.
 
 \section{Hệ thống Platform Designer}
 Script \code{de10/scripts/create\_system.tcl} sinh hệ thống \code{system.qsys} gồm các thành phần trong Bảng~\ref{tab:de10map}. \code{npu\_avmm} được đóng gói thành thành phần Platform Designer bằng \code{de10/ip/npu\_avmm\_hw.tcl}, với tham số $N$ và DEPTH, giao diện tớ Avalon-MM địa chỉ từ 14 bit. Biến thể RTL được chọn ở một chỗ duy nhất trong tệp này: mặc định là \code{fpga}, tức \code{quartus\_fit/rtl\_fpga} (Mục~\ref{sec:quartus}), hoặc \code{ref}, tức \code{rtl/} gốc đã bọc cú pháp SV-2005 bằng \code{make\_compat.py}. Trên board, \NPU{} luôn được cấu hình $N=8$, DEPTH$=64$.
@@ -245,6 +245,38 @@ Phát hiện chính trùng với kết quả Quartus. Yosys cảnh báo ``Replac
 
 Thí nghiệm ``what-if A'' trên một bản sao riêng của RTL chuyển lệnh ghi CBUF/QBUF ra một khối \code{always\_ff} không reset, chức năng giữ nguyên. Với (4,64) ta được \num{9386} LUT4 và \num{1312} FF, định tuyến xong ở 39,3\,MHz. Với (8,64) ta được \num{21043} LUT4 và \num{4732} FF, định tuyến xong ở 31,9\,MHz. Với (4,32) ta được \num{7940} LUT4 và \num{1341} FF, đạt 33,6\,MHz. (8,32) chưa định tuyến xong trước hạn chót (24,4\,MHz pl). \textbf{Không cấu hình nào trên ECP5 đạt 50\,MHz}, kể cả what-if A, vì CBUF/QBUF vẫn là RAM phân tán đọc bất đồng bộ. Các khuyến nghị trong \code{synth/RECOMMENDATIONS.md}, gồm đọc đồng bộ để suy ra DP16KD, đường ống hóa \code{post()} và dùng chung một khối requant, trùng với những gì biến thể \code{rtl\_fpga} đã làm cho Cyclone~V. Tuy vậy, việc biến thể này đạt bao nhiêu MHz trên ECP5 chưa được đo.
 
+\section{Hiển thị kết quả trên màn hình LCD 2004}
+\label{sec:lcd}
+Ngoài JTAG UART, kết quả còn được hiển thị trên một màn hình ký tự LCD 2004 (20 cột $\times$ 4 dòng, bộ điều khiển HD44780) gắn vào đầu nối JP7 (GPIO\_1) của board. LCD chạy ở chế độ 4 bit với chân RW nối GND, nên chỉ cần sáu tín hiệu ra từ FPGA. Chúng được điều khiển bởi một PIO 6 bit (\code{lcd\_pio}, địa chỉ \code{0x2002\_0060}) thêm vào hai hệ thống Platform Designer; cổng \code{LCD[5:0]} ở top level được gán chân như Bảng~\ref{tab:lcdpins}.
+
+\begin{table}[H]
+  \centering
+  \caption{Nối chân LCD 2004 với PIO và chân FPGA (3,3\,V LVTTL)}
+  \label{tab:lcdpins}
+  \small
+  \begin{tabular}{ccccc}
+    \toprule
+    Bit \code{lcd\_pio} & Chân LCD & JP7 & GPIO\_1 & Chân FPGA \\
+    \midrule
+    5 & RS & 28 & D25 & AF21 \\
+    4 & EN & 26 & D23 & AE22 \\
+    3 & D7 & 14 & D11 & AH26 \\
+    2 & D6 & 16 & D13 & AF25 \\
+    1 & D5 & 18 & D15 & AF23 \\
+    0 & D4 & 20 & D17 & AH22 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Phần mềm nằm trong \code{de10/fw/lcd.h} và chỉ được nối vào lớp nền tảng của firmware: hàm \code{putc\_()} vốn gửi ký tự ra JTAG UART nay đồng thời gọi \code{lcd\_putc()}, nên \textbf{các chương trình selftest, cnn và lstm không phải sửa} và đầu ra trên terminal giữ nguyên. Driver khởi tạo LCD theo trình tự 4 bit chuẩn, dùng vòng lặp chờ bảo thủ (mỗi lệnh $\geq 50\,\mu$s, lệnh xóa màn hình 3\,ms) nên chạy đúng trên mọi lõi CPU, và chỉ ghi lại dòng nào có nội dung thay đổi. Dòng 1 hiển thị tên chương trình cùng trạng thái (RUN, rồi PASS, FAIL hoặc TRAP khi CPU gặp lỗi); ba dòng dưới là ba dòng đầu ra gần nhất, được rút gọn còn 20 ký tự. Các dòng kết quả đã biết được viết lại ngắn hơn, ví dụ \code{img 3 1>1 OK x6.9} (nhãn$>$dự đoán và tăng tốc), \code{avg speedup x6.74}, \code{cpu b1 cyc=5199186} và \code{spd x3.15 x16.00}; một dòng kết thúc bằng PASS hoặc FAIL luôn giữ từ đó căn phải để không bị cắt. Có thể tắt toàn bộ phần này bằng \code{make LCD=0}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{board_lcd.jpg}
+  \caption{LCD 2004 nối với DE10-Nano sau khi chạy selftest trên hệ PicoRV32: tiêu đề \code{NPU SELFTEST} kèm trạng thái PASS, dòng trial cuối, \code{RESULT: ALL PASS} và \code{exit code 0}.}
+  \label{fig:lcd}
+\end{figure}
+
 \section{Chạy trên board}
 \label{sec:board}
 Thư mục \code{de10/out/} chứa các tệp \code{.sof} đã sẵn sàng để nạp; checksum SHA256 nằm trong \code{de10/out/SHA256SUMS.txt}. Với mỗi CPU có ba bản \code{\_selftest}, \code{\_cnn} và \code{\_lstm}: cùng một lần fit, chỉ khác chương trình nạp sẵn trong RAM. Riêng Nios~V/c chỉ có \code{selftest\_only}, và có thêm \code{niosvg\_refrtl\_selftest}. Kế hoạch 5 phút trên board (\code{de10/BOARD\_RUNBOOK.md}):
@@ -263,7 +295,7 @@ niosv-download -g -c "DE-SoC [USB-1]" -d 2 C:\npu\cnn_niosvg.elf   # Nios V/g, /
 
 \begin{table}[H]
   \centering
-  \caption{Số đo trên board DE10-Nano ($N=8$, 50\,MHz) -- \textbf{chưa thực hiện}}
+  \caption{Số đo trên board DE10-Nano ($N=8$, 50\,MHz): PicoRV32 đã đo ngày 07/12/2026, Nios~V chưa đo}
   \label{tab:board}
   \small
   \setlength{\tabcolsep}{4pt}
@@ -271,10 +303,10 @@ niosv-download -g -c "DE-SoC [USB-1]" -d 2 C:\npu\cnn_niosvg.elf   # Nios V/g, /
     \toprule
     CPU & Workload & CPU-only (chu kỳ/ảnh) & CPU+\NPU{} (chu kỳ/ảnh) & Speedup \\
     \midrule
-    \multirow{4}{*}{PicoRV32} & Selftest & \multicolumn{3}{c}{Chưa kiểm tra trên board} \\
-     & LeNet-5 & Chưa đo & Chưa đo & Chưa đo \\
-     & LSTM batch 1 & Chưa đo & Chưa đo & Chưa đo \\
-     & LSTM batch 16 & Chưa đo & Chưa đo & Chưa đo \\
+    \multirow{4}{*}{PicoRV32} & Selftest & \multicolumn{3}{c}{24/24 trial PASS, \code{ALL PASS}} \\
+     & LeNet-5 & \num{19458465} & \num{2886720} & $6{,}74\times$ \\
+     & LSTM batch 1 & \num{5199186} & \num{1647809} & $3{,}15\times$ \\
+     & LSTM batch 16 & \num{5199186} & \num{324896} & $16{,}0\times$ \\
     \midrule
     \multirow{4}{*}{Nios~V/g} & Selftest & \multicolumn{3}{c}{Chưa kiểm tra trên board} \\
      & LeNet-5 & Chưa đo & Chưa đo & Chưa đo \\
@@ -284,7 +316,9 @@ niosv-download -g -c "DE-SoC [USB-1]" -d 2 C:\npu\cnn_niosvg.elf   # Nios V/g, /
   \end{tabular}
 
   \smallskip
-  \raggedright\footnotesize Khi chạy theo \code{de10/BOARD\_RUNBOOK.md}, cần lưu output JTAG UART của từng lần chạy (selftest, cnn, lstm, ghi rõ CPU), ảnh LED, kết quả \code{quartus\_pgm} và \code{jtagconfig} vào \code{de10/reports/board/}.
+  \raggedright\footnotesize Số liệu PicoRV32 lấy từ output JTAG UART gốc trong \code{de10/reports/board/picorv32\_\{selftest,cnn,lstm\}.log} (LeNet-5 là trung bình 8 ảnh; LSTM batch 16 chia cho 16 ảnh). Các bản dựng dùng Quartus 25.1std Lite, không có slack âm (hold nhỏ nhất $+0{,}015$\,ns). Nios~V/g, /m và /c chưa được đo; chưa biết lõi chạy được hay không khi thiếu licence.
 \end{table}
 
 Kỳ vọng định tính: Nios~V/g có pipeline nhiều tầng, bộ nhân nhanh và cache, nên bản CPU-only sẽ cần \emph{ít chu kỳ hơn đáng kể} so với PicoRV32. Trong khi đó, các truy cập MMIO tới \NPU{} đi qua interconnect Avalon không cache và vẫn tốn nhiều chu kỳ. Vì vậy speedup trên board có thể \emph{thấp hơn} trong mô phỏng. Với PicoRV32 trên board, chu kỳ cũng có thể khác mô phỏng vì cầu Avalon và interconnect Platform Designer thêm độ trễ so với SoC mô phỏng. Đây là điều cần được đo chứ không suy đoán (Chương~\ref{ch:discussion}).
+
+\paragraph{Kết quả đo trên board (PicoRV32).} Mọi đầu ra trên board trùng mô hình số nguyên tham chiếu (0 sai lệch ở cả LeNet-5 và LSTM), và số chu kỳ busy bên trong \NPU{} đúng bằng giá trị mô phỏng: \num{18936} (cnn), \num{26742} và \num{2935} (lstm, mỗi ảnh). Số chu kỳ của CPU thì \emph{cao hơn mô phỏng}: LeNet-5 mất 19,46 triệu chu kỳ chỉ CPU và 2,89 triệu có \NPU{}, so với 13,25 và 1,92 triệu trong mô phỏng. Nguyên nhân hợp lý là cầu Avalon của PicoRV32 chỉ cho một giao dịch treo tại một thời điểm và interconnect Platform Designer thêm độ trễ cho mọi truy cập RAM, trong khi SoC mô phỏng trả lời sau một chu kỳ; đây là nhận định từ cấu trúc hệ thống, chưa được tách riêng bằng phép đo. Do cả hai phía đều chậm đi, speedup trên board gần như giữ nguyên: $6{,}74\times$ cho LeNet-5 (mô phỏng $6{,}9\times$), $3{,}15\times$ và $16{,}0\times$ cho LSTM batch 1 và batch 16 (mô phỏng $3{,}3\times$ và $16{,}4\times$). Việc in ra LCD không làm sai số đo, vì số chu kỳ được đọc trước khi in.

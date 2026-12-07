@@ -265,8 +265,12 @@ keep_after(352, [
          "CLOCK_50. Phần này chỉ là bằng chứng hiện thực, chưa thay thế phép thử trên board."),
 ])
 keep_after(353, [
-    para("Kết quả fit và Fmax được trình bày ở Mục 5.2 (Bảng 5.2). Hệ thống chưa được chạy trên board "
-         "vật lý; kết quả chạy trên board (PASS/FAIL, chu kỳ, speedup) sẽ bổ sung khi có."),
+    para("Kết quả fit và Fmax được trình bày ở Mục 5.2 (Bảng 5.2). Hệ thống PicoRV32 cùng NPU đã được chạy "
+         "trên board DE10-Nano ngày 07/12/2026: selftest 24/24 trial PASS; LeNet-5 đúng 8/8 ảnh, trung bình "
+         "19,458,465 chu kỳ (chỉ CPU) so với 2,886,720 chu kỳ (có NPU), tăng tốc 6.74 lần; LSTM đúng 16/16 ảnh, "
+         "5,199,186 chu kỳ/ảnh (chỉ CPU) so với 1,647,809 (batch 1, 3.15 lần) và 324,896 (batch 16, 16.0 lần). "
+         "Mọi đầu ra trùng mô hình tham chiếu và số chu kỳ busy của NPU (18936; 26742; 2935) bằng mô phỏng. "
+         "Kết quả cũng hiển thị trên màn hình LCD 2004 nối vào board. Các biến thể Nios V chưa được chạy trên board."),
 ])
 
 # 5.2 Cac chi so danh gia (cac muc bullet giu nguyen, bo highlight)
@@ -378,14 +382,15 @@ replace(374, [
     bullet("Độ chính xác INT8: LeNet-5 98.85% (float 98.83%), LSTM 97.50% (float 97.58%)."),
     bullet("Với N = 8 trên PicoRV32 mô phỏng: LeNet-5 nhanh 6.9 lần; LSTM nhanh 3.3 lần (batch 1) và "
            "16.4 lần (batch 16)."),
-    bullet("Trên DE10-Nano, hệ thống Nios V/g fit với 16% ALM và đạt Fmax 72.56 MHz. Hệ thống chưa được "
-           "chạy trên board vật lý."),
+    bullet("Trên DE10-Nano, hệ thống Nios V/g fit với 16% ALM và đạt Fmax 72.56 MHz. Hệ thống PicoRV32 đã "
+           "chạy trên board vật lý (LeNet-5 6.74 lần, LSTM 3.15 lần và 16.0 lần); Nios V chưa chạy trên board."),
 ])
 replace(375, [
     h3("6.2. Hạn chế của đề tài"),
     bullet("Chu kỳ được đo trên SoC PicoRV32 mô phỏng. Các giá trị ms, ảnh/s và GOPS tại 50 MHz là tính toán, "
            "không thay thế số đo phần cứng."),
-    bullet("Công suất và năng lượng chưa đo trên board; chưa có benchmark ARM/x86."),
+    bullet("Mới chạy được PicoRV32 trên board; các biến thể Nios V chưa chạy. Công suất và năng lượng chưa đo; "
+           "chưa có benchmark ARM/x86."),
     bullet("Thiết kế chưa có DMA, double buffering, im2col hay pooling phần cứng, và chưa xử lý sparse. "
            "Nút thắt là im2col/pooling trên CPU và chép dữ liệu qua MMIO."),
     bullet("Kiểm chứng chưa có formal, coverage hay SVA; số ảnh chạy trên RTL còn nhỏ (8 và 16)."),

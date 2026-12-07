@@ -458,7 +458,7 @@ function dDe10() {
   g.text(1470, 390, 'đạt timing ở 50 MHz', 'cap', 22, 'middle');
   g.text(1470, 430, 'Quartus Prime Lite', 'cap', 19, 'middle');
   g.end();
-  g.text(0, 700, 'Đã fit và đạt timing; chưa chạy trên board vật lý và chưa đo công suất (chưa có số watt hay joule/ảnh).', 'warn', 21);
+  g.text(0, 700, 'Đã fit, đạt timing và chạy trên board với PicoRV32 (selftest, LeNet 8/8, LSTM 16/16); Nios V chưa chạy board, chưa đo công suất.', 'warn', 21);
   return g.done();
 }
 
@@ -555,10 +555,10 @@ function dEnd() {
   var g = mk('en');
   g.box(0, 20, 540, 250, 'dp', ['Độ chính xác', 'INT8 gần float', 'LeNet 98.85% · LSTM 97.50%'], 'LeNet-5 INT8 98.85% (float 98.83%), LSTM INT8 97.50% (float 97.58%).', { s: 1.35 });
   g.box(580, 20, 540, 250, 'dp', ['Tốc độ (chu kỳ)', 'CNN 6.9× · LSTM 3.3× – 16.4×', 'PicoRV32 mô phỏng, N = 8'], 'Số chu kỳ trên mỗi ảnh theo log mô phỏng; LSTM 16.4× khi gộp batch 16.', { s: 1.35 });
-  g.box(1160, 20, 540, 250, 'dp', ['DE10-Nano', 'ALM 16% · DSP 46% · 72.56 MHz', 'Nios V/g · đạt timing'], 'Kết quả fit Quartus cho Cyclone V; chưa chạy trên board.', { s: 1.35 });
+  g.box(1160, 20, 540, 250, 'dp', ['DE10-Nano', 'ALM 16% · DSP 46% · 72.56 MHz', 'Nios V/g · đạt timing'], 'Fit Quartus cho Cyclone V. Trên board (PicoRV32): LeNet 6.74×, LSTM 3.15× và 16.0×.', { s: 1.35 });
   g.text(0, 340, 'Hạn chế', 't1', 30);
   g.box(0, 370, 540, 150, 'ctl', ['CPU là nút thắt', 'im2col + pooling = 63% chu kỳ CNN'], 'Phần việc của CPU chiếm 1,211,873 trong 1,923,620 chu kỳ của ảnh 0.', { s: 1.2 });
-  g.box(580, 370, 540, 150, 'ctl', ['Chưa đo trên board', 'chưa có công suất, joule/ảnh'], 'Hệ thống đã fit và đạt timing nhưng chưa chạy trên phần cứng thật.', { s: 1.2 });
+  g.box(580, 370, 540, 150, 'ctl', ['Nios V chưa chạy board', 'chưa có công suất, joule/ảnh'], 'PicoRV32 đã chạy trên board thật; các biến thể Nios V và phép đo công suất thì chưa.', { s: 1.2 });
   g.box(1160, 370, 540, 150, 'ctl', ['Chưa so với ARM/x86', 'chỉ so với PicoRV32'], 'Chưa có benchmark CPU ARM Cortex hay x86 trong repo.', { s: 1.2 });
   g.text(0, 590, 'Hướng tiếp theo', 't1', 30);
   g.box(0, 620, 540, 110, 'mem', ['Chuyển im2col sang phần cứng', 'giảm tải CPU và bus'], 'Giảm thời gian chuẩn bị dữ liệu của CPU, nút thắt hiện tại.', { s: 1.1 });
@@ -604,7 +604,7 @@ window.SLIDES = [first,
   dia('NPU giảm chu kỳ suy luận: 6.9× cho CNN, đến 16.4× cho LSTM', ['Nguồn: results/cnn_N8.log, results/lstm_N8.log (PicoRV32 mô phỏng, N = 8)'],
     'Log CNN và LSTM trên cấu hình N bằng tám cung cấp số chu kỳ trên mỗi ảnh cho cả NPU và CPU. CNN dùng 1,923,665 chu kỳ với NPU so với 13,254,324 chu kỳ với CPU, nhanh hơn khoảng 6.9 lần. Với LSTM batch bằng một, hai giá trị là 1,068,230 và 3,559,094, tương đương 3.3 lần; gộp batch 16 còn 217,262 chu kỳ trên mỗi ảnh, nhanh 16.4 lần. Đây là chu kỳ mô phỏng PicoRV32.', dCyc()),
   dia('Demo: log mô phỏng SoC đều đúng từng bit', ['Trích nguyên văn từ results/cnn_N8.log và lstm_N8.log'], O[11].notes, dDemo()),
-  dia('Kết luận: NPU INT8 chính xác, nhanh hơn CPU, vừa DE10-Nano', ['Hạn chế nêu rõ: chưa chạy board, chưa đo công suất, chưa so với ARM/x86'], O[12].notes, dEnd()),
+  dia('Kết luận: NPU INT8 chính xác, nhanh hơn CPU, vừa DE10-Nano', ['Đã chạy board (PicoRV32); hạn chế: Nios V chưa chạy board, chưa đo công suất, chưa so với ARM/x86'], O[12].notes, dEnd()),
   dia('Nguồn kết quả có thể đối chiếu', ['Repo: github.com/HThanh-how/EE5223_Fri'], O[13].notes, dRef())
 ];
 
