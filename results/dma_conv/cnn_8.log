@@ -1,0 +1,18 @@
+LeNet-5 INT8, N=8
+  profile(img0): weight_wr=54979 act_wr=63901 run+poll=158013 result_rd=3376 other(im2col,pool,...)=104633
+img 0 label=7 pred=7 cpu_cyc=13223522 npu_cyc=384902 npu_busy=17298 calls=741 mism(cpu/npu vs golden)=0/0
+img 1 label=2 pred=2 cpu_cyc=13222829 npu_cyc=384902 npu_busy=17298 calls=741 mism(cpu/npu vs golden)=0/0
+img 2 label=1 pred=1 cpu_cyc=13224741 npu_cyc=384902 npu_busy=17298 calls=741 mism(cpu/npu vs golden)=0/0
+img 3 label=0 pred=0 cpu_cyc=13221467 npu_cyc=384902 npu_busy=17298 calls=741 mism(cpu/npu vs golden)=0/0
+img 4 label=4 pred=4 cpu_cyc=13222910 npu_cyc=384902 npu_busy=17298 calls=741 mism(cpu/npu vs golden)=0/0
+img 5 label=1 pred=1 cpu_cyc=13224629 npu_cyc=384902 npu_busy=17298 calls=741 mism(cpu/npu vs golden)=0/0
+img 6 label=4 pred=4 cpu_cyc=13222985 npu_cyc=384902 npu_busy=17298 calls=741 mism(cpu/npu vs golden)=0/0
+img 7 label=9 pred=9 cpu_cyc=13222785 npu_cyc=384902 npu_busy=17298 calls=741 mism(cpu/npu vs golden)=0/0
+avg cpu_cyc=13223233 avg npu_cyc=384902 speedup_x100=3435 npu_busy_share_x100=449
+correct=8/8
+RESULT: ALL PASS
+[soc] exit code 0
+- soc/soc_top.sv:117: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 1s; walltime 129.868 s; speed 8.389 ms/s
+- Verilator: cpu 129.842 s on 1 threads; alloced 57 MB

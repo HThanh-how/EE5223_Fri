@@ -19,7 +19,8 @@ module de10_nano_top (
     input  logic       FPGA_CLK1_50,
     input  logic [1:0] KEY,
     output logic [7:0] LED,
-    output logic [5:0] LCD
+    output logic [5:0] LCD,
+    output logic [1:0] TRIG        // JP1 pin 1 (infer running), pin 2 (NPU path)
 );
     logic clk;
     assign clk = FPGA_CLK1_50;
@@ -68,5 +69,7 @@ module de10_nano_top (
 
     // LED5 also lights if PicoRV32 halts on a trap (illegal instruction / misaligned access)
     assign LCD = lcd_pio;
+    // logic-analyzer triggers, driven by firmware through the two spare LED PIO bits
+    assign TRIG = pio[7:6];
     assign LED = {pio[7:6], pio[5] | cpu_trap, pio[4:1], hb[25]};
 endmodule

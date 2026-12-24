@@ -27,10 +27,23 @@ module tb_pico_avmm;
     // NPU slave (no waitrequest, readdatavalid 1 cycle later)
     wire npu_sel = a[31:16] == 16'h2000;
     logic [31:0] npu_rd; logic npu_rdv, npu_wt;
-    npu_avmm #(.N(N), .DEPTH(64)) u_npu (
+    logic [31:0] da, dwd, drd;
+    logic        dr, dw, drdv, dwt;
+    npu_dma_avmm #(.N(N), .DEPTH(64)) u_npu (
         .clk, .reset_n(rst_n), .avs_address(a[15:2]), .avs_read(r && npu_sel), .avs_write(w && npu_sel),
-        .avs_writedata(wd), .avs_readdata(npu_rd), .avs_readdatavalid(npu_rdv), .avs_waitrequest(npu_wt)
+        .avs_writedata(wd), .avs_readdata(npu_rd), .avs_readdatavalid(npu_rdv), .avs_waitrequest(npu_wt),
+        .avm_address(da), .avm_read(dr), .avm_write(dw), .avm_writedata(dwd),
+        .avm_readdata(drd), .avm_readdatavalid(drdv), .avm_waitrequest(dwt)
     );
+    // DMA port of the RAM: random waitrequest, fixed read latency 2
+    logic drd1v; logic [31:0] drd1;
+    assign dwt = lfsr[5] & lfsr[11];
+    always_ff @(posedge clk) begin
+        drd1v <= rst_n && dr && !dwt;
+        if (dr && !dwt) drd1 <= ram[da[17:2]];
+        if (dw && !dwt) ram[da[17:2]] <= dwd;
+        drdv <= drd1v; drd <= drd1;
+    end
 
     // random waitrequest for non-NPU slaves, random read latency
     logic [31:0] lfsr = 32'hACE1_2468;

@@ -1,0 +1,21 @@
+juart-terminal: connected to hardware target using JTAG UART on cable
+juart-terminal: "DE-SoC [USB-1]", device 2, instance 0
+juart-terminal: (Use the IDE stop button or Ctrl-C to terminate)
+
+LeNet-5 INT8, N=8
+  profile(img0): weight_wr=86765 act_wr=103810 run+poll=222939 result_rd=5064 other(im2col,pool,...)=161780
+img 0 label=7 pred=7 cpu_cyc=19208220 npu_cyc=580358 npu_busy=18936 calls=741 mism(cpu/npu vs golden)=0/0
+img 1 label=2 pred=2 cpu_cyc=19207176 npu_cyc=580358 npu_busy=18936 calls=741 mism(cpu/npu vs golden)=0/0
+img 2 label=1 pred=1 cpu_cyc=19210027 npu_cyc=580358 npu_busy=18936 calls=741 mism(cpu/npu vs golden)=0/0
+img 3 label=0 pred=0 cpu_cyc=19205138 npu_cyc=580358 npu_busy=18936 calls=741 mism(cpu/npu vs golden)=0/0
+img 4 label=4 pred=4 cpu_cyc=19207306 npu_cyc=580358 npu_busy=18936 calls=741 mism(cpu/npu vs golden)=0/0
+img 5 label=1 pred=1 cpu_cyc=19209879 npu_cyc=580358 npu_busy=18936 calls=741 mism(cpu/npu vs golden)=0/0
+img 6 label=4 pred=4 cpu_cyc=19207414 npu_cyc=580358 npu_busy=18936 calls=741 mism(cpu/npu vs golden)=0/0
+img 7 label=9 pred=9 cpu_cyc=19207138 npu_cyc=580358 npu_busy=18936 calls=741 mism(cpu/npu vs golden)=0/0
+avg cpu_cyc=19207787 avg npu_cyc=580358 speedup_x100=3309 npu_busy_share_x100=326
+correct=8/8
+RESULT: ALL PASS
+[niosv] exit code 0
+
+
+juart-terminal: exiting due to user timeout

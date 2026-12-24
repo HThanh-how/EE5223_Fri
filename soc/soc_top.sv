@@ -50,10 +50,25 @@ module soc_top #(
     logic        avs_read, avs_write, avs_readdatavalid, avs_waitrequest;
     logic [31:0] avs_writedata, avs_readdata;
 
-    npu_avmm #(.N(N), .DEPTH(DEPTH)) u_npu (
+    // DMA master into the same RAM. On the board it has its own RAM port (ram.s2); here it
+    // waits while the CPU uses the RAM, which is slightly pessimistic for the DMA.
+    logic [31:0] dma_address, dma_writedata, dma_readdata;
+    logic        dma_read, dma_write, dma_readdatavalid, dma_waitrequest;
+    wire cpu_ram = mem_valid && !mem_ready && mem_addr[31:28] == 4'h0;
+    assign dma_waitrequest = cpu_ram;
+    always_ff @(posedge clk) begin
+        dma_readdatavalid <= resetn && dma_read && !cpu_ram;
+        if (dma_read && !cpu_ram)  dma_readdata <= ram[dma_address[17:2]];
+        if (dma_write && !cpu_ram) ram[dma_address[17:2]] <= dma_writedata;
+    end
+
+    npu_dma_avmm #(.N(N), .DEPTH(DEPTH)) u_npu (
         .clk, .reset_n(resetn),
         .avs_address, .avs_read, .avs_write, .avs_writedata,
-        .avs_readdata, .avs_readdatavalid, .avs_waitrequest
+        .avs_readdata, .avs_readdatavalid, .avs_waitrequest,
+        .avm_address(dma_address), .avm_read(dma_read), .avm_write(dma_write),
+        .avm_writedata(dma_writedata), .avm_readdata(dma_readdata),
+        .avm_readdatavalid(dma_readdatavalid), .avm_waitrequest(dma_waitrequest)
     );
 
     // Bridge chỉ cho một read đang chờ: ph=0 phát read, ph=1 chờ readdatavalid.
@@ -106,9 +121,9 @@ module soc_top #(
                 // Chờ response đăng ký là bắt buộc do read latency 1, tránh đọc giá trị cũ.
                 end else if (npu_sel) begin
                     if (is_wr) begin
-                        mem_ready <= 1;
+                        mem_ready <= !avs_waitrequest;
                     end else if (!ph) begin
-                        ph <= 1;
+                        ph <= !avs_waitrequest;
                     end else if (avs_readdatavalid) begin
                         mem_rdata <= avs_readdata;
                         mem_ready <= 1;

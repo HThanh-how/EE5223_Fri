@@ -1,0 +1,53 @@
+selftest N=16
+trial 0 M=1 act=0 mult=32767 shift=0 PASS
+trial 1 M=64 act=1 mult=31645 shift=9 PASS
+trial 2 M=5 act=2 mult=18564 shift=10 PASS
+trial 3 M=53 act=3 mult=-32668 shift=8 PASS
+trial 4 M=11 act=0 mult=32332 shift=26 PASS
+trial 5 M=2 act=1 mult=32767 shift=31 PASS
+trial 6 M=47 act=2 mult=29938 shift=0 PASS
+trial 7 M=29 act=3 mult=11547 shift=9 PASS
+trial 8 M=45 act=0 mult=11340 shift=24 PASS
+trial 9 M=60 act=1 mult=19412 shift=8 PASS
+trial 10 M=42 act=2 mult=-32767 shift=18 PASS
+trial 11 M=39 act=3 mult=30466 shift=27 PASS
+trial 12 M=54 act=0 mult=2392 shift=0 PASS
+trial 13 M=11 act=1 mult=660 shift=30 PASS
+trial 14 M=33 act=2 mult=27171 shift=11 PASS
+trial 15 M=63 act=3 mult=32767 shift=15 PASS
+trial 16 M=63 act=0 mult=28949 shift=31 PASS
+trial 17 M=45 act=1 mult=-6115 shift=27 PASS
+trial 18 M=10 act=2 mult=13800 shift=0 PASS
+trial 19 M=29 act=3 mult=1582 shift=9 PASS
+trial 20 M=13 act=0 mult=32767 shift=16 PASS
+trial 21 M=29 act=1 mult=5500 shift=23 PASS
+trial 22 M=14 act=2 mult=6093 shift=20 PASS
+trial 23 M=53 act=3 mult=18810 shift=27 PASS
+dma trial 0 M=1 PASS
+dma trial 1 M=64 PASS
+dma trial 2 M=31 PASS
+dma trial 3 M=41 PASS
+dma trial 4 M=32 PASS
+dma trial 5 M=61 PASS
+dma trial 6 M=44 PASS
+dma trial 7 M=39 PASS
+dma trial 8 M=10 PASS
+dma trial 9 M=41 PASS
+dma trial 10 M=64 PASS
+dma trial 11 M=57 PASS
+dma trial 12 M=59 PASS
+dma trial 13 M=36 PASS
+dma trial 14 M=45 PASS
+dma trial 15 M=38 PASS
+conv trial 0 in=1x28 k=5 out=6x12 PASS
+conv trial 1 in=6x12 k=5 out=16x4 PASS
+conv trial 2 in=3x10 k=3 out=5x4 PASS
+conv trial 3 in=1x8 k=5 out=1x2 PASS
+conv trial 4 in=2x16 k=3 out=7x7 PASS
+conv trial 5 in=4x14 k=5 out=9x5 PASS
+RESULT: ALL PASS
+[soc] exit code 0
+- soc/soc_top.sv:117: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 562ms; walltime 129.705 s; speed 4.333 ms/s
+- Verilator: cpu 129.656 s on 1 threads; alloced 57 MB

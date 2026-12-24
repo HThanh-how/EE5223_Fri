@@ -99,6 +99,48 @@ static inline uint32_t npu_run(int m, uint32_t flags) {
 static inline int32_t npu_read_c(int row, int j) { return (int32_t)REG(B_C + 4 * (row * NN + j)); }
 static inline uint32_t npu_read_q_word(int row, int sub) { return REG(B_Q + 4 * (row * (NN / 4) + sub)); }
 
+#ifdef USE_DMA
+// DMA block copy (rtl/npu_dma.sv). No polling: while a transfer runs the hardware holds every
+// access to the NPU window, so the next NPU register access also waits for the transfer.
+#define R_DMA_RAM    0x0080
+#define R_DMA_STRIDE 0x0084
+#define R_DMA_NPU    0x0088
+#define R_DMA_SIZE   0x008C
+#define R_DMA_CTRL   0x0090
+// to_ram = 0: RAM -> NPU buffer at byte offset npu_off; to_ram = 1: NPU -> RAM.
+// words per row is 1..255 (8-bit field); split longer blocks into rows.
+static inline void npu_dma(const void *ram, int stride, uint32_t npu_off, int rows, int words, int to_ram) {
+    __asm__ volatile("" ::: "memory");   // the DMA reads RAM behind the compiler's back
+    REG(R_DMA_RAM) = (uint32_t)(uintptr_t)ram;
+    REG(R_DMA_STRIDE) = (uint32_t)stride;
+    REG(R_DMA_NPU) = npu_off;
+    REG(R_DMA_SIZE) = (uint32_t)rows | ((uint32_t)words << 16);
+    REG(R_DMA_CTRL) = 1u | (to_ram ? 2u : 0u);
+}
+// Call before the CPU uses memory written by a NPU -> RAM transfer (the read is held until done).
+static inline void npu_dma_wait(void) {
+    (void)REG(R_STATUS);
+    __asm__ volatile("" ::: "memory");
+}
+#endif
+
+#ifdef USE_CONV
+// Hardware im2col and 2x2 max-pooling (rtl/npu_conv.sv). Feature maps live in FMAP as
+// [channel][y][x]; B_FM is reachable with npu_dma only. Same rule as the DMA: no polling.
+#define B_FM         0x2000
+#define FM_BYTES     2048
+#define R_IM_BASE    0x00C0
+#define R_IM_POS     0x00C4
+#define R_IM_KOFF    0x00C8
+#define R_IM_KPOS    0x00CC
+#define R_IM_KSTEP   0x00D0
+#define R_IM_ROWS    0x00D4
+#define R_PL_DST     0x00D8
+#define R_PL_POS     0x00DC
+#define R_PL_PLANE   0x00E0
+#define R_PL_ROWS    0x00E4
+#endif
+
 // golden requant + activation, bit-exact with the RTL
 // Bias cùng đơn vị accumulator; multiplier signed 16 bit và shift 0..31 đổi scale.
 // Cộng nửa LSB trước dịch rồi saturate INT8, sau đó mới ReLU hoặc tra LUT.

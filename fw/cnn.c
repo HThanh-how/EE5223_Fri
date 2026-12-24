@@ -14,7 +14,7 @@
 // Vòng im2col chỉ ghi K thực; K..Kp-1 phải giữ 0 qua mọi ảnh để padding vô hại.
 // Các stride KP/CP do model header đệm bội 8, phù hợp NN=4 hoặc NN=8.
 // Căn 4 cho phép nn.h truyền word uint32_t, tránh unaligned MMIO source/destination.
-static int8_t xq[28 * 28];
+static int8_t xq[28 * 28] __attribute__((aligned(4)));
 static int8_t X1[576][CONV1_KP] __attribute__((aligned(4)));
 static int8_t Y1[576][CONV1_CP] __attribute__((aligned(4)));
 static int8_t fm1[6][12][12];
@@ -41,6 +41,18 @@ static void layer(int use_npu, const int8_t *X, int ldx, int M, int K, int Kp, c
 static void infer(const uint8_t *img, int use_npu, int8_t *logits) {
     for (int i = 0; i < 784; i++) xq[i] = (int8_t)(img[i] >> 1);
 
+#ifdef USE_CONV
+    // Both conv + pool stages stay inside the NPU: image at FMAP 0, 6x12x12 map at 1024,
+    // 16x4x4 map back at 0, then 256 features go to RAM for the FC layers.
+    if (use_npu) {
+        npu_dma(xq, 784, B_FM, 1, 196, 0);
+        npu_conv_pool(0, 1, 28, 5, &W_conv1[0][0], CONV1_KP, CONV1_C, CONV1_CP, B_conv1, CONV1_MULT, CONV1_SHIFT, ACT_RELU, 1024);
+        npu_conv_pool(1024, 6, 12, 5, &W_conv2[0][0], CONV2_KP, CONV2_C, CONV2_CP, B_conv2, CONV2_MULT, CONV2_SHIFT, ACT_RELU, 0);
+        npu_dma(flat, 256, B_FM, 1, 64, 1);
+        npu_dma_wait();
+        goto fc;
+    }
+#endif
     // Convolution valid 5x5 trên ảnh 28x28 cho 24x24=576 vị trí, mỗi vị trí K=25.
     // Mỗi row X1 là patch theo ky rồi kx; W_conv1 đã transpose về [K,C].
     // ReLU giữ miền không âm trước max-pool, pool không cần requant vì giữ nguyên scale.
@@ -83,6 +95,9 @@ static void infer(const uint8_t *img, int use_npu, int8_t *logits) {
                 flat[c * 16 + y * 4 + x] = a;
             }
 
+#ifdef USE_CONV
+fc:
+#endif
     // Ba FC đi 256->120->84->10, M=1; FC1/2 dùng ReLU, FC3 giữ logit có dấu.
     // Y3/Y4/Y5 có CP đệm, nhưng chỉ 10 logit cuối tham gia argmax và so golden.
     layer(use_npu, flat, 256, 1, FC1_K, FC1_KP, &W_fc1[0][0], FC1_C, FC1_CP, B_fc1, FC1_MULT, FC1_SHIFT, 1, Y3, FC1_CP);
@@ -104,15 +119,19 @@ int main(void) {
     // NRUN cần 1..NIMG_CNN vì ảnh/golden được nhúng cố định trong model header.
     // Tổng cycle infer gồm im2col/pool/host; npu_busy chỉ là clock compute trong wrapper.
     for (int i = 0; i < NRUN; i++) {
+        TRIG_BEGIN(0);
         uint32_t t0 = rdcycle();
         infer(IMG_CNN[i], 0, lg);
         uint32_t t_cpu = rdcycle() - t0;
+        TRIG_END();
         int e_cpu = 0; for (int j = 0; j < 10; j++) if (lg[j] != GOLD_CNN[i][j]) e_cpu++;
 
         npu_busy_cycles = 0; npu_calls = 0; ph_w = ph_a = ph_run = ph_rd = 0;
+        TRIG_BEGIN(1);
         t0 = rdcycle();
         infer(IMG_CNN[i], 1, lg);
         uint32_t t_npu = rdcycle() - t0;
+        TRIG_END();
         int e_npu = 0; for (int j = 0; j < 10; j++) if (lg[j] != GOLD_CNN[i][j]) e_npu++;
         // Profile chỉ in ảnh 0: phần other là tổng trừ bốn phase MMIO của nn.h.
         // Nó bao gồm im2col/pool và công việc CPU khác, không chỉ thời gian tính MAC.

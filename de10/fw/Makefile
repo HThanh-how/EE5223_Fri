@@ -11,6 +11,8 @@ SIZE    = $(CROSS)size
 ELF2HEX ?= elf2hex
 N      ?= 8
 LCD    ?= 1          # 1 = mirror the terminal output on the LCD 2004 (lcd.h); make LCD=0 to disable
+DMA    ?= 0          # 1 = move tiles with the NPU DMA (system_pico built with NPU_DMA=1)
+CONV   ?= 0          # 1 = im2col and max-pooling in the NPU (needs DMA=1)
 SRC    ?= ../../fw
 FW     ?= selftest
 PROGS   = selftest cnn lstm
@@ -19,7 +21,7 @@ B       = build
 # Nios V/g = rv32im ; Nios V/m and /c = rv32i only (no M extension) -> make rv32i
 ARCH   ?= -march=rv32im_zicsr -mabi=ilp32
 CFLAGS  = $(ARCH) -O2 -ffreestanding -nostdlib -fno-builtin -DNN=$(N) \
-          -DLCD_ENABLE=$(LCD) -DPROG_NAME='"$*"' \
+          -DLCD_ENABLE=$(LCD) -DPROG_NAME='"$*"' $(if $(filter 1,$(DMA)),-DUSE_DMA) $(if $(filter 1,$(CONV)),-DUSE_CONV) \
           -include platform.h -I. -I$(SRC)
 LDFLAGS = -T link.ld -Wl,--gc-sections -Wl,-Map=$(B)/$*.map
 

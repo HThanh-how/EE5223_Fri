@@ -42,6 +42,11 @@ void lcd_putc(char c);
 #define LED_FAIL 0x10u
 #define LED_TRAP 0x20u
 
+// PIO bits 6/7 also go to header pins (de10_nano_top.sv: TRIG) for a logic analyzer.
+// TRIG0 = high while an inference runs, TRIG1 = high when that run uses the NPU.
+#define TRIG_BEGIN(npu) (MMIO32(LED_BASE) = LED_RUN | 0x40u | ((npu) ? 0x80u : 0u))
+#define TRIG_END()      (MMIO32(LED_BASE) = LED_RUN)
+
 static inline void putc_(char c) {
     static uint32_t juart_dead;              // set once the host stopped draining the FIFO
     uint32_t spins = 0;

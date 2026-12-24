@@ -48,6 +48,10 @@ set_instance_parameter_value ram initMemContent true
 set_instance_parameter_value ram useNonDefaultInitFile true
 set_instance_parameter_value ram initializationFileName $FW_HEX
 set_instance_parameter_value ram blockType AUTO
+# NPU_DMA=1 (default): NPU with its own DMA master on the second RAM port; 0: slave-only NPU.
+# Sharing port s1 would put an arbiter in front of every CPU access (measured: CPU 17 % slower).
+set NPU_DMA [envor NPU_DMA 1]
+if {$NPU_DMA} { set_instance_parameter_value ram dualPort true }
 
 # Giữ UART base 0x20020040 và LED base 0x20020050 như flow Nios V.
 # Firmware dùng platform.h DE10 thay vì putchar giả lập tại 0x10000000.
@@ -68,7 +72,7 @@ set_instance_parameter_value lcd_pio width 6
 set_instance_parameter_value lcd_pio direction Output
 set_instance_parameter_value lcd_pio resetValue 0.0
 
-add_instance npu npu_avmm
+add_instance npu [expr {$NPU_DMA ? "npu_dma_avmm" : "npu_avmm"}]
 set_instance_parameter_value npu N $NPU_N
 set_instance_parameter_value npu DEPTH $NPU_D
 
@@ -87,6 +91,7 @@ proc amap {m s base} {
 }
 amap cpu.m0 ram.s1                       0x00000000
 amap cpu.m0 npu.avs                      0x20000000
+if {$NPU_DMA} { amap npu.dma ram.s2 0x00000000 }
 amap cpu.m0 jtag_uart.avalon_jtag_slave  0x20020040
 amap cpu.m0 led_pio.s1                   0x20020050
 amap cpu.m0 lcd_pio.s1                   0x20020060

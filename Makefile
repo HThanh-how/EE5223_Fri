@@ -39,7 +39,7 @@ wave: build_N$(N)/Vsa_top
 # Không link libc hay hệ điều hành; putchar/exit là MMIO của testbench.
 RV      = riscv64-unknown-elf
 CFLAGS  = -march=rv32im_zicsr -mabi=ilp32 -O2 -ffreestanding -nostdlib -DNN=$(N) -Ifw $(FWFLAGS)
-SOC_SRC = third_party/picorv32/picorv32.v $(RTL) rtl/npu_avmm.sv soc/soc_top.sv soc/tb_soc.sv
+SOC_SRC = third_party/picorv32/picorv32.v $(RTL) rtl/npu_avmm.sv rtl/npu_conv.sv rtl/npu_dma.sv soc/soc_top.sv soc/tb_soc.sv
 BD      = build_soc_N$(N)
 
 # make rtl/lut_tables.svh: sinh đồng thời LUT RTL và C khi script mới hơn output.

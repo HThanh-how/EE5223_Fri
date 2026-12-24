@@ -31,4 +31,7 @@ static inline uint32_t rdcycle(void) { uint32_t c; __asm__ volatile("rdcycle %0"
 static uint32_t rng_state = 1;
 static inline uint32_t rng(void) { rng_state = rng_state * 1664525u + 1013904223u; return rng_state >> 8; }
 static inline int8_t rnd8(void) { return (int8_t)(rng() & 0xFF); }
+// GPIO triggers exist only on the DE10-Nano build (de10/fw/platform.h)
+#define TRIG_BEGIN(npu) ((void)0)
+#define TRIG_END()      ((void)0)
 #endif

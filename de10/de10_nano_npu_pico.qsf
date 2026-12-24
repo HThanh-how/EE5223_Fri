@@ -56,3 +56,9 @@ set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LCD[3]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LCD[2]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LCD[1]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LCD[0]
+
+# ---- logic-analyzer trigger on JP1 / GPIO_0: TRIG[0]=GPIO_0_D0 (pin 1), TRIG[1]=GPIO_0_D1 (pin 2), GND = pin 12 ----
+set_location_assignment PIN_V12 -to TRIG[0]
+set_location_assignment PIN_E8 -to TRIG[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to TRIG[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to TRIG[1]

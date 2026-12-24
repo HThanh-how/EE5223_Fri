@@ -17,7 +17,7 @@ mkdir -p $B
 # Compile RV32IM với startup/link/platform DE10 và model C từ fw/.
 # -include platform.h cung cấp map UART/counter DE10, PICORV_SIM chọn nhánh mô phỏng.
 # ELF/BIN/fw_<P>.hex ở build_pico_N<N>_<RTL>, tách firmware theo P.
-$RV-gcc -march=rv32im_zicsr -mabi=ilp32 -O2 -ffreestanding -nostdlib -fno-builtin -DNN=$N -DPICORV_SIM \
+$RV-gcc -march=rv32im_zicsr -mabi=ilp32 -O2 -ffreestanding -nostdlib -fno-builtin -DNN=$N -DPICORV_SIM $FWFLAGS \
     -include de10/fw/platform.h -Ide10/fw -Ifw -T de10/fw/link.ld -Wl,--gc-sections \
     -o $B/$P.elf de10/fw/crt0.S de10/fw/platform.c fw/$P.c -lgcc
 $RV-objcopy -O binary $B/$P.elf $B/$P.bin
@@ -28,7 +28,7 @@ python3 scripts/bin2hex.py $B/$P.bin > $B/fw_$P.hex
 if [ ! -x $B/Vtb ]; then
   verilator --binary --timing -Wno-fatal -Wno-lint -I$RTL --top-module tb_pico_avmm -GN=$N \
     -Mdir $B/obj third_party/picorv32/picorv32.v de10/ip/picorv32_avmm.sv \
-    $RTL/delay.sv $RTL/pe.sv $RTL/sa_top.sv $RTL/npu_avmm.sv de10/sim/tb_pico_avmm.sv -o ../Vtb > $B/verilator.log 2>&1 || { tail -20 $B/verilator.log; exit 1; }
+    $RTL/delay.sv $RTL/pe.sv $RTL/sa_top.sv $RTL/npu_avmm.sv rtl/npu_conv.sv rtl/npu_dma.sv de10/sim/tb_pico_avmm.sv -o ../Vtb > $B/verilator.log 2>&1 || { tail -20 $B/verilator.log; exit 1; }
 fi
 # Copy ảnh đã chọn thành fw.hex rồi chạy; log <P>.log chứa stdout firmware/testbench.
 # tee không tự xác nhận RESULT: ALL PASS, cần kiểm dòng này khi đánh giá regression.

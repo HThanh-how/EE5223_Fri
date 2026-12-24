@@ -1,0 +1,12 @@
+LeNet-5 INT8, N=4
+  profile(img0): weight_wr=211628 act_wr=218086 run+poll=499314 result_rd=6506 other(im2col,pool,...)=269144
+img 0 label=7 pred=7 cpu_cyc=13223513 npu_cyc=1204678 npu_busy=45402 calls=2964 mism(cpu/npu vs golden)=0/0
+img 1 label=2 pred=2 cpu_cyc=13222824 npu_cyc=1204678 npu_busy=45402 calls=2964 mism(cpu/npu vs golden)=0/0
+avg cpu_cyc=13223168 avg npu_cyc=1204678 speedup_x100=1097 npu_busy_share_x100=376
+correct=2/2
+RESULT: ALL PASS
+[soc] exit code 0
+- soc/soc_top.sv:117: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 289ms; walltime 25.201 s; speed 11.464 ms/s
+- Verilator: cpu 25.191 s on 1 threads; alloced 57 MB
